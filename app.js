@@ -1,0 +1,163 @@
+/* Outil Psy - V2 : moteur de recherche patient
+   Donnees : data/psychologists.json (genere par src/make_site_data.py)
+   Geocodage du code postal : Géoplateforme (data.geopf.fr/geocodage) */
+
+const GEO_URL = "https://data.geopf.fr/geocodage/search";
+let PSY = [];
+
+/* --- utilitaires --- */
+
+function normaliser(t) {
+  return (t || "").toLowerCase()
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+}
+
+function distanceKm(lat1, lon1, lat2, lon2) {
+  const R = 6371;
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLon = (lon2 - lon1) * Math.PI / 180;
+  const a = Math.sin(dLat / 2) ** 2 +
+    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+    Math.sin(dLon / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function esc(t) {
+  const d = document.createElement("div");
+  d.textContent = t == null ? "" : t;
+  return d.innerHTML;
+}
+
+/* --- geocodage du code postal --- */
+
+async function geocoder(cp) {
+  const url = `${GEO_URL}?q=${encodeURIComponent(cp)}&type=municipality&limit=1`;
+  const reponse = await fetch(url);
+  if (!reponse.ok) throw new Error("Geocodage indisponible");
+  const data = await reponse.json();
+  const f = data.features && data.features[0];
+  if (!f) return null;
+  return {
+    lat: f.geometry.coordinates[1],
+    lon: f.geometry.coordinates[0],
+    commune: f.properties.name || ""
+  };
+}
+
+/* --- recherche --- */
+
+async function chercher() {
+  const statut = document.getElementById("statut");
+  const resultats = document.getElementById("resultats");
+  const bouton = document.getElementById("chercher");
+  const cp = document.getElementById("cp").value.trim();
+  const rayon = parseFloat(document.getElementById("rayon").value);
+  const langue = document.getElementById("langue").value;
+  const nom = normaliser(document.getElementById("nom").value.trim());
+  const teleco = document.getElementById("teleco").checked;
+
+  if (!/^\d{5}$/.test(cp)) {
+    statut.innerHTML = '<span class="err">Saisis un code postal a 5 chiffres.</span>';
+    return;
+  }
+
+  bouton.disabled = true;
+  statut.textContent = "Recherche en cours...";
+  resultats.innerHTML = "";
+
+  try {
+    const pos = await geocoder(cp);
+    if (!pos) {
+      statut.innerHTML = '<span class="err">Code postal inconnu.</span>';
+      return;
+    }
+
+    const trouves = PSY
+      .filter(p => (p.lat != null && p.lon != null) ||
+                   (p.second_lat != null && p.second_lon != null))
+      .filter(p => !teleco || p.teleconsultation)
+      .filter(p => !langue || p.languages.includes(langue))
+      .filter(p => !nom ||
+        normaliser(p.lastname).includes(nom) ||
+        normaliser(p.firstname).includes(nom))
+      .map(p => {
+        const lieux = [];
+        if (p.lat != null && p.lon != null) {
+          lieux.push({ d: distanceKm(pos.lat, pos.lon, p.lat, p.lon), second: false });
+        }
+        if (p.second_lat != null && p.second_lon != null) {
+          lieux.push({ d: distanceKm(pos.lat, pos.lon, p.second_lat, p.second_lon), second: true });
+        }
+        lieux.sort((a, b) => a.d - b.d);
+        return { ...p, d: lieux[0].d, lieuProche: lieux[0].second };
+      })
+      .filter(p => p.d <= rayon)
+      .sort((a, b) => (a.visible === b.visible) ? a.d - b.d : (a.visible ? -1 : 1));
+
+    const filtresTxt = [
+      `commune de ${pos.commune}`,
+      `rayon ${rayon} km`,
+      teleco ? "seances a distance" : null,
+      langue ? `langue : ${langue}` : null,
+      nom ? `nom : ${nom}` : null
+    ].filter(Boolean).join(", ");
+
+    statut.textContent = `${trouves.length} psychologue(s) trouve(s) - ${filtresTxt}`;
+    resultats.innerHTML = trouves.map(carte).join("") ||
+      '<p class="err">Aucun psychologue conventionne dans ce rayon. Essaie un rayon plus large ou une ville voisine.</p>';
+  } catch (e) {
+    statut.innerHTML = `<span class="err">Erreur : ${esc(e.message)}</span>`;
+  } finally {
+    bouton.disabled = false;
+  }
+}
+
+function carte(p) {
+  const langues = p.languages.length ? p.languages.join(", ") : "";
+  const second = p.lieuProche && p.second_address;
+  const adresse = second ? p.second_address : p.address;
+  const complement = second ? p.second_address_additional : p.address_additional;
+  return `<div class="carte">
+    <h3>${esc(p.firstname)} ${esc(p.lastname)} <span class="dist">${p.d.toFixed(1)} km</span></h3>
+    ${!p.visible ? '<span class="badge indispo">Aucune disponibilite (ameli)</span>' : ""}
+    ${p.note ? '<span class="badge note">Ne prend pas de nouveaux patients</span>' : ""}
+    ${p.teleconsultation ? '<span class="badge teleco">Seances a distance</span>' : ""}
+    <p>${esc(adresse)}${complement ? ` - ${esc(complement)}` : ""}</p>
+    ${!second && p.second_address ? `<p>Autre cabinet : ${esc(p.second_address)}</p>` : ""}
+    ${second && p.address ? `<p>Autre cabinet : ${esc(p.address)}</p>` : ""}
+    ${p.public ? `<p>Public accueilli : ${esc(p.public)}</p>` : ""}
+    ${langues ? `<p>Langues : ${esc(langues)}</p>` : ""}
+    ${p.phone ? `<p>Tel : <a href="tel:${esc(p.phone)}">${esc(p.phone)}</a></p>`
+      : (p.email ? '<p>Contact par email uniquement.</p>' : "")}
+    ${p.email ? `<p>Email : <a href="mailto:${esc(p.email)}">${esc(p.email)}</a></p>` : ""}
+    ${p.website ? `<p><a href="${esc(p.website)}" target="_blank" rel="noopener">Site web</a></p>` : ""}
+  </div>`;
+}
+
+/* --- demarrage --- */
+
+async function demarrer() {
+  try {
+    const reponse = await fetch("data/psychologists.json");
+    if (!reponse.ok) throw new Error("donnees manquantes");
+    PSY = await reponse.json();
+  } catch (e) {
+    document.getElementById("statut").innerHTML =
+      '<span class="err">Impossible de charger les donnees. As-tu lance python src/make_site_data.py ?</span>';
+    return;
+  }
+  const langues = [...new Set(PSY.flatMap(p => p.languages))].sort();
+  const sel = document.getElementById("langue");
+  langues.forEach(l => {
+    const o = document.createElement("option");
+    o.value = l;
+    o.textContent = l.charAt(0).toUpperCase() + l.slice(1);
+    sel.appendChild(o);
+  });
+  document.getElementById("cp").addEventListener("keydown", e => {
+    if (e.key === "Enter") chercher();
+  });
+  document.getElementById("chercher").addEventListener("click", chercher);
+}
+
+demarrer();
