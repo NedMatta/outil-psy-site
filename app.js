@@ -171,6 +171,9 @@ function cartePsy(p) {
     ${!second && p.second_address ? `<p>Autre cabinet : ${esc(p.second_address)}</p>` : ""}
     ${second && p.address ? `<p>Autre cabinet : ${esc(p.address)}</p>` : ""}
     ${langues ? `<p>Langues : ${esc(langues)}</p>` : ""}
+    ${p.languages_raw && normaliser(p.languages_raw) !== normaliser(langues)
+      ? `<p class="langue-originale">Tel qu'indique sur ameli : ${esc(p.languages_raw)}</p>`
+      : ""}
     ${p.phone ? `<p>Tel : <a href="tel:${esc(p.phone)}">${esc(p.phone)}</a></p>`
       : (p.email ? '<p>Contact par email uniquement.</p>' : "")}
     ${p.email ? `<p>Email : <a href="mailto:${esc(p.email)}">${esc(p.email)}</a></p>` : ""}
