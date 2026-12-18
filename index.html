@@ -4,136 +4,70 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mon soutien psy - trouver un psychologue conventionne</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
 <style>
-  :root {
-    --bleu: #0f4c81; --bleu-clair: #e3eef7; --teal: #0e7490;
-    --vert: #15803d; --vert-clair: #e6f4ec;
-    --orange: #b45309; --orange-clair: #fdf0e0;
-    --rouge: #b91c1c; --rouge-clair: #fdeaea;
-    --gris-fond: #eef2f6; --gris-bord: #dde3ea; --texte: #1e293b;
-  }
+  :root { --blue: #0b4a91; --green: #1a7f4b; --gray: #f4f5f7; --orange: #b25e09; }
   * { box-sizing: border-box; }
-  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; color: var(--texte); background: var(--gris-fond); }
-  header { background: linear-gradient(135deg, #0f4c81 0%, #11689b 60%, #0e7490 100%); color: #fff; padding: 26px 20px 30px; }
-  .header-inner { max-width: 880px; margin: 0 auto; display: flex; align-items: center; gap: 14px; }
-  .logo { width: 46px; height: 46px; border-radius: 12px; background: rgba(255,255,255,.15); display: flex; align-items: center; justify-content: center; flex: none; }
-  header h1 { margin: 0; font-size: 1.35rem; letter-spacing: -.01em; }
-  header p { margin: 3px 0 0; opacity: .85; font-size: .85rem; }
-  main { max-width: 880px; margin: 0 auto; padding: 0 16px 32px; }
-  .panneau { background: #fff; border: 1px solid var(--gris-bord); border-radius: 14px; box-shadow: 0 4px 16px rgba(15,76,129,.07); padding: 18px; margin-top: -34px; position: relative; }
-  .grille { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; }
-  label { display: block; font-size: .78rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: #64748b; margin: 0 0 5px; }
-  input[type=text], select { width: 100%; padding: 10px 11px; border: 1px solid #c7d0da; border-radius: 9px; font-size: .95rem; background: #fff; color: var(--texte); }
-  input[type=text]:focus, select:focus { outline: 2px solid var(--bleu-clair); border-color: var(--bleu); }
-  .checks { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 10px 18px; margin-top: 2px; }
-  .checks label { display: flex; align-items: center; gap: 7px; font-size: .88rem; font-weight: 500; text-transform: none; letter-spacing: 0; color: var(--texte); margin: 0; cursor: pointer; }
-  input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--vert); }
-  button.recherche { grid-column: 1 / -1; background: linear-gradient(135deg, #0f4c81, #0e7490); color: #fff; border: 0; border-radius: 9px; padding: 12px 18px; font-size: 1rem; font-weight: 600; cursor: pointer; margin-top: 4px; }
-  button.recherche:hover { filter: brightness(1.08); }
-  button.recherche:disabled { background: #9aa8b5; cursor: default; }
-  .barre { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 18px 0 12px; }
-  #statut { font-size: .9rem; color: #475569; margin: 0; }
-  .err { color: var(--rouge); font-weight: 600; }
-  .segmente { display: inline-flex; background: #e2e8f0; border-radius: 9px; padding: 3px; }
-  .segmente button { border: 0; background: transparent; color: #475569; font-weight: 600; font-size: .85rem; padding: 7px 16px; border-radius: 7px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
-  .segmente button.actif { background: #fff; color: var(--bleu); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
-  #resultats { display: grid; grid-template-columns: 1fr; gap: 10px; }
-  .carte-psy { background: #fff; border: 1px solid var(--gris-bord); border-radius: 12px; padding: 14px 16px; border-left: 4px solid var(--bleu); }
-  .carte-psy h3 { margin: 0 0 5px; font-size: 1rem; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-  .dist { color: var(--teal); font-weight: 700; font-size: .82rem; white-space: nowrap; }
-  .badge { display: inline-block; font-size: .72rem; font-weight: 600; padding: 2px 9px; border-radius: 999px; margin: 0 5px 6px 0; }
-  .badge.teleco { background: var(--vert-clair); color: var(--vert); }
-  .badge.note { background: var(--orange-clair); color: var(--orange); }
-  .badge.indispo { background: var(--rouge-clair); color: var(--rouge); }
-  .badge.publique { background: var(--bleu-clair); color: var(--bleu); }
-  .carte-psy p { margin: 3px 0; font-size: .88rem; color: #475569; }
-  .carte-psy a { color: var(--bleu); font-weight: 600; text-decoration: none; }
-  .carte-psy a:hover { text-decoration: underline; }
-  #zone-carte { display: none; border-radius: 12px; overflow: hidden; border: 1px solid var(--gris-bord); }
-  #carte-leaf { height: 480px; }
-  .leaflet-popup-content { font-family: system-ui, sans-serif; }
-  .leaflet-popup-content h4 { margin: 0 0 4px; font-size: .95rem; }
-  .leaflet-popup-content p { margin: 3px 0; font-size: .82rem; color: #475569; }
-  .leaflet-popup-content a { color: var(--bleu); font-weight: 600; }
-  footer { text-align: center; font-size: .75rem; color: #64748b; padding: 0 16px 24px; line-height: 1.6; }
-  @media (max-width: 560px) { .grille { grid-template-columns: 1fr; } #carte-leaf { height: 380px; } }
+  body { font-family: system-ui, sans-serif; margin: 0; color: #1c1e21; background: var(--gray); }
+  header { background: var(--blue); color: #fff; padding: 16px 20px; }
+  header h1 { margin: 0; font-size: 1.25rem; }
+  header p { margin: 4px 0 0; opacity: .85; font-size: .85rem; }
+  main { max-width: 720px; margin: 0 auto; padding: 16px; }
+  fieldset { background: #fff; border: 1px solid #d9dce1; border-radius: 8px; padding: 14px 16px; margin-bottom: 16px; }
+  legend { font-weight: 600; padding: 0 6px; }
+  label { display: block; font-size: .85rem; margin: 8px 0 4px; }
+  input[type=text], select { width: 100%; padding: 9px; border: 1px solid #b7bcc4; border-radius: 6px; font-size: 1rem; }
+  .checks { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; }
+  .checks label { display: flex; align-items: center; gap: 6px; margin: 0; font-size: .95rem; }
+  button { background: var(--green); color: #fff; border: 0; border-radius: 6px; padding: 11px 18px; font-size: 1rem; font-weight: 600; cursor: pointer; width: 100%; margin-top: 14px; }
+  button:disabled { background: #9aa3ad; }
+  #statut { font-size: .9rem; margin: 0 0 12px; color: #555; }
+  .carte { background: #fff; border: 1px solid #e2e4e8; border-radius: 8px; padding: 14px 16px; margin-bottom: 10px; }
+  .carte h3 { margin: 0 0 6px; font-size: 1rem; }
+  .dist { color: var(--blue); font-weight: 600; font-size: .85rem; }
+  .badge { display: inline-block; background: #e7f0fa; color: var(--blue); font-size: .75rem; padding: 2px 8px; border-radius: 10px; margin-right: 6px; }
+  .badge.teleco { background: #e3f4ea; color: var(--green); }
+  .badge.note { background: #fdf0e3; color: var(--orange); }
+  .badge.indispo { background: #fde8e8; color: #a4262c; }
+  .carte p { margin: 4px 0; font-size: .9rem; }
+  .err { color: #a4262c; }
+  footer { text-align: center; font-size: .75rem; color: #777; padding: 16px; }
+  footer a { color: #555; }
 </style>
 </head>
 <body>
 <header>
-  <div class="header-inner">
-    <div class="logo">
-      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0Z"/><circle cx="12" cy="10" r="3"/></svg>
-    </div>
-    <div>
-      <h1>Trouver un psychologue conventionn&eacute;</h1>
-      <p>Dispositif &laquo; Mon soutien psy &raquo; - s&eacute;ances rembours&eacute;es par l'Assurance Maladie</p>
-    </div>
-  </div>
+  <h1>Trouver un psychologue conventionne</h1>
+  <p>Dispositif "Mon soutien psy" - seances remboursees par l'Assurance Maladie</p>
 </header>
 <main>
-  <div class="panneau">
-    <div class="grille">
-      <div>
-        <label for="cp">Code postal</label>
-        <input type="text" id="cp" inputmode="numeric" maxlength="5" placeholder="Ex. 75011">
-      </div>
-      <div>
-        <label for="rayon">Rayon de recherche</label>
-        <select id="rayon">
-          <option value="1">1 km</option>
-          <option value="3">3 km</option>
-          <option value="5" selected>5 km</option>
-          <option value="10">10 km</option>
-          <option value="20">20 km</option>
-        </select>
-      </div>
-      <div>
-        <label for="public">Pour qui ?</label>
-        <select id="public">
-          <option value="tous" selected>Tout public</option>
-          <option value="adultes">Adultes uniquement</option>
-          <option value="enfants">Enfants / ados</option>
-        </select>
-      </div>
-      <div>
-        <label for="langue">Langue parl&eacute;e (autre que le fran&ccedil;ais)</label>
-        <select id="langue"><option value="">Toutes</option></select>
-      </div>
-      <div>
-        <label for="nom">Nom du psychologue (facultatif)</label>
-        <input type="text" id="nom" placeholder="Ex. Dupont">
-      </div>
-      <div class="checks">
-        <label><input type="checkbox" id="teleco"> S&eacute;ances &agrave; distance possibles</label>
-      </div>
-      <button class="recherche" id="chercher">Rechercher</button>
+  <fieldset>
+    <legend>Ma recherche</legend>
+    <label for="cp">Code postal</label>
+    <input type="text" id="cp" inputmode="numeric" maxlength="5" placeholder="Ex. 75011">
+    <label for="rayon">Rayon de recherche</label>
+    <select id="rayon">
+      <option value="1">1 km</option>
+      <option value="3">3 km</option>
+      <option value="5" selected>5 km</option>
+      <option value="10">10 km</option>
+      <option value="20">20 km</option>
+    </select>
+    <label for="langue">Langue parlee (autre que le francais)</label>
+    <select id="langue"><option value="">Toutes</option></select>
+    <label for="nom">Nom du psychologue (facultatif)</label>
+    <input type="text" id="nom" placeholder="Ex. Dupont">
+    <div class="checks">
+      <label><input type="checkbox" id="teleco"> Seances a distance possibles</label>
     </div>
-  </div>
-  <div class="barre">
-    <p id="statut">Le site couvre pour l'instant Paris et proche banlieue.</p>
-    <div class="segmente">
-      <button id="vue-liste" class="actif" type="button">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
-        Liste
-      </button>
-      <button id="vue-carte" type="button">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0Z"/><circle cx="12" cy="10" r="3"/></svg>
-        Carte
-      </button>
-    </div>
-  </div>
+    <button id="chercher">Rechercher</button>
+  </fieldset>
+  <p id="statut">Le site couvre pour l'instant Paris et proche banlieue.</p>
   <div id="resultats"></div>
-  <div id="zone-carte">
-    <div id="carte-leaf"></div>
-  </div>
 </main>
 <footer>
-  Donn&eacute;es : annuaire public monsoutienpsy.ameli.fr - mise &agrave; jour manuelle.<br>
+  Donnees : annuaire public monsoutienpsy.ameli.fr - mise a jour manuelle.<br>
   Ce site n'est pas un site officiel. Premier contact obligatoirement sur place.
 </footer>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
