@@ -254,6 +254,18 @@ async function demarrer() {
     const reponse = await fetch("data/psychologists.json");
     if (!reponse.ok) throw new Error("donnees manquantes");
     PSY = await reponse.json();
+  try {
+    const rm = await fetch("data/meta.json");
+    if (rm.ok) {
+      const meta = await rm.json();
+      const d = new Date(meta.updated + "T00:00:00");
+      const dateTxt = d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+      document.getElementById("statut").textContent =
+        `Donn\u00e9es mises \u00e0 jour le ${dateTxt} \u2014 ${meta.count} psychologues sur ${meta.cities.length} villes.`;
+      const pied = document.getElementById("couverture");
+      if (pied) pied.textContent = "Villes couvertes : " + meta.cities.join(", ") + ".";
+    }
+  } catch (e) { /* meta absent : texte par defaut conserve */ }
   } catch (e) {
     document.getElementById("statut").innerHTML =
       '<span class="err">Impossible de charger les donnees. As-tu lance python src/make_site_data.py ?</span>';
