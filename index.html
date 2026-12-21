@@ -19,6 +19,7 @@
   }
   * { box-sizing: border-box; }
   body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; color: var(--texte);
+    padding-bottom: 92px;
     background:
       radial-gradient(900px 400px at 85% -10%, rgba(200,241,105,.20), transparent 60%),
       radial-gradient(700px 380px at -10% 0%, rgba(13,148,136,.14), transparent 55%),
@@ -80,6 +81,8 @@
     box-shadow: 0 4px 10px rgba(14,42,50,.06), 0 18px 38px rgba(14,42,50,.10); }
   .carte-psy h3 { margin: 0 0 5px; font-size: 1.05rem; font-weight: 800; letter-spacing: -.01em;
     display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .entete-psy { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .entete-psy h3 { flex: 1; }
   .dist { color: var(--teal-profond); font-weight: 800; font-size: .82rem; white-space: nowrap;
     background: rgba(200,241,105,.35); border: 1px solid rgba(158,232,112,.5); padding: 2px 10px; border-radius: 999px; }
   .badge { display: inline-block; font-size: .72rem; font-weight: 700; padding: 3px 11px; border-radius: 999px; margin: 0 6px 7px 0; }
@@ -87,11 +90,54 @@
   .badge.note { background: var(--orange-clair); color: var(--orange); }
   .badge.indispo { background: var(--rouge-clair); color: var(--rouge); }
   .badge.publique { background: #e0f7f4; color: var(--teal-profond); }
+  .badge.fiche-perdue { background: var(--rouge-clair); color: var(--rouge); }
   .carte-psy p { margin: 3px 0; font-size: .88rem; color: var(--muted); }
   .langue-originale { font-size: .85em; color: #7c8b90; font-style: italic; }
   .carte-psy a { color: var(--teal-profond); font-weight: 700; text-decoration: none;
     border-bottom: 2px solid rgba(15,118,110,.25); padding-bottom: 1px; }
   .carte-psy a:hover { border-bottom-color: var(--teal-profond); }
+  .carte-psy.perdue { border-left-color: #c9d4d8; background: #fbfcfc; }
+  .carte-psy.perdue h3 .nom { text-decoration: line-through; color: var(--muted); }
+  /* Etoile de favori (V2.7) */
+  .etoile { flex: none; width: 38px; height: 38px; border-radius: 12px; border: 1.5px solid var(--bord);
+    background: #fbfdfd; cursor: pointer; display: flex; align-items: center; justify-content: center;
+    transition: background .15s, border-color .15s, transform .12s; }
+  .etoile:hover { border-color: #9fe870; transform: scale(1.06); }
+  .etoile.actif { background: rgba(200,241,105,.5); border-color: #9fe870; }
+  .etoile svg { width: 20px; height: 20px; stroke: var(--muted); fill: none; stroke-width: 2; }
+  .etoile.actif svg { stroke: #7cb518; fill: #c8f169; }
+  /* Note privee (V2.7) */
+  .note-privee { margin-top: 10px; border-top: 1.5px dashed var(--bord); padding-top: 10px; }
+  .note-privee .titre-note { font-size: .74rem; font-weight: 800; text-transform: uppercase; letter-spacing: .09em;
+    color: var(--orange); display: flex; align-items: center; gap: 6px; margin: 0 0 7px; }
+  .note-privee textarea { width: 100%; min-height: 58px; padding: 10px 12px; border: 1.5px solid var(--bord);
+    border-radius: 11px; font-size: .88rem; font-family: inherit; color: var(--texte); background: #fffdf7; outline: none; resize: vertical; }
+  .note-privee textarea:focus { border-color: var(--orange); box-shadow: 0 0 0 4px rgba(180,83,9,.10); }
+  .note-meta { font-size: .72rem; color: #a8b6ba; margin: 5px 0 0; }
+  /* Panneau favoris (V2.7) */
+  #panneau-favoris { display: none; }
+  #panneau-favoris h2 { margin: 0 0 4px; font-size: 1.15rem; font-weight: 800; color: var(--teal-encre);
+    display: flex; align-items: center; gap: 8px; }
+  #panneau-favoris h2 svg { flex: none; }
+  #panneau-favoris .sous-titre { margin: 0; font-size: .82rem; color: var(--muted); }
+  .info-favoris { background: var(--blanc); border: 1.5px solid var(--bord); border-radius: 16px;
+    box-shadow: var(--ombre-sm); padding: 14px 18px; font-size: .84rem; color: var(--muted); margin: 0;
+    display: flex; gap: 10px; align-items: flex-start; }
+  /* Barre de navigation inferieure (V2.7) */
+  .nav-bas { position: fixed; left: 50%; transform: translateX(-50%); bottom: 14px;
+    width: min(420px, calc(100% - 24px)); background: var(--blanc); border: 1.5px solid var(--bord);
+    border-radius: 22px; box-shadow: 0 6px 16px rgba(14,42,50,.10), 0 18px 40px rgba(14,42,50,.12);
+    display: flex; padding: 7px; gap: 7px; z-index: 10;
+    padding-bottom: calc(7px + env(safe-area-inset-bottom)); }
+  .nav-bas button { flex: 1; border: 0; background: transparent; color: var(--muted);
+    font-weight: 700; font-size: .82rem; padding: 10px 6px 9px; border-radius: 16px; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 4px; transition: background .15s, color .15s; }
+  .nav-bas button svg { width: 20px; height: 20px; }
+  .nav-bas button.actif { background: var(--teal-encre); color: #fff; box-shadow: 0 3px 10px rgba(11,59,57,.28); }
+  .nav-bas button.actif svg { color: var(--lime); }
+  .nav-bas .pastille-compteur { display: inline-flex; align-items: center; justify-content: center;
+    min-width: 17px; height: 17px; border-radius: 999px; background: var(--lime); color: var(--teal-encre);
+    font-size: .66rem; font-weight: 800; padding: 0 4px; margin-left: 4px; }
   #zone-carte { display: none; border-radius: 20px; overflow: hidden; border: 1.5px solid var(--bord); box-shadow: var(--ombre-sm); }
   #carte-leaf { height: 480px; }
   .leaflet-popup-content { font-family: system-ui, sans-serif; }
@@ -119,7 +165,7 @@
   </div>
 </header>
 <main>
-  <div class="panneau">
+  <div class="panneau" id="panneau-recherche">
     <div class="grille">
       <div>
         <label for="cp">Code postal</label>
@@ -157,6 +203,13 @@
       <button class="recherche" id="chercher">Rechercher</button>
     </div>
   </div>
+  <div class="panneau" id="panneau-favoris">
+    <h2>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="#c8f169" stroke="#7cb518" stroke-width="1.5"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.2 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8Z"/></svg>
+      Mes favoris
+    </h2>
+    <p class="sous-titre">Tes favoris sont enregistr&eacute;s uniquement sur cet appareil, sans compte. Aucune donn&eacute;e n'est envoy&eacute;e.</p>
+  </div>
   <div class="barre">
     <p id="statut">Le site couvre pour l'instant Paris et proche banlieue.</p>
     <div class="segmente">
@@ -182,6 +235,16 @@
   En cas de d&eacute;tresse imm&eacute;diate : <strong>3114</strong> (pr&eacute;vention suicide, 24h/24) ou <strong>15</strong> (SAMU).<br>
   <a href="mentions.html">Mentions l&eacute;gales</a>
 </footer>
+<nav class="nav-bas" aria-label="Navigation principale">
+  <button id="nav-recherche" class="actif" type="button">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+    Recherche
+  </button>
+  <button id="nav-favoris" type="button">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.2 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8Z"/></svg>
+    <span>Favoris <span class="pastille-compteur" id="compteur-favoris">0</span></span>
+  </button>
+</nav>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="app.js"></script>
 </body>
